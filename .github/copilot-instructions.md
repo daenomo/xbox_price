@@ -17,6 +17,14 @@
 uv run python xbox_price.py
 ```
 
+GitHub Pages 用の HTML を生成する場合:
+
+```bash
+uv run python xbox_price.py --html-output site/index.html
+```
+
+`.github/workflows/update-pages.yml` は `main` への push、手動実行、毎日の定期実行で HTML を生成して Pages にデプロイします。
+
 実行時の依存ライブラリは `requests` です。依存関係は `pyproject.toml` と `uv.lock` で管理し、追加や更新は `uv` を使用します。
 
 ```bash
@@ -47,7 +55,7 @@ uv add requests
 ## コード規約
 
 - 日本市場向けの既定値を維持します: `market="JP"`、`language="ja-jp"`、`languages="ja-jp"`。
-- `get_catalog_ids(sigl_id=..., limit=50)` と `get_product_details(product_ids)` の関数境界を維持し、呼び出し側との依存を小さく保ちます。
+- `get_catalog_ids(sigl_id=..., limit=None)` と `get_product_details(product_ids)` の関数境界を維持し、呼び出し側との依存を小さく保ちます。
 - API ベース URL は文字列断片を結合して組み立ています。このパターンは自動 URL 短縮フィルター回避の意図があるため、URL 全体の変更が必要な場合を除き維持します。
 - 不完全な商品データは表示できなくても処理全体を止めない方針です。`main()` にある `KeyError`、`IndexError`、`StopIteration` のガードを維持し、欠損フィールドはスキップします。
 - コンソール出力は日本語です。割引率、セール価格、定価、終了日、Store URL の形式を変更する場合は、明示的な要件がある場合に限ります。

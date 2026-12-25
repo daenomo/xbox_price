@@ -1,3 +1,9 @@
+import argparse
+from datetime import datetime
+from html import escape
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
 import requests
 
 HEADERS = {
@@ -115,7 +121,76 @@ def print_product_list(label, products):
         print(f"  URL : {STORE_BASE_URL}{product_id}")
 
 
-def main():
+def render_html(classified, product_count):
+    updated_at = datetime.now(ZoneInfo("Asia/Tokyo")).strftime("%Y-%m-%d %H:%M JST")
+    sections = []
+
+    for label, products in classified.items():
+        rows = []
+        for product in products:
+            title = escape(product["LocalizedProperties"][0]["ProductTitle"])
+            product_id = escape(product["ProductId"], quote=True)
+            url = f"{STORE_BASE_URL}{product_id}"
+            sale = get_sale_info(product)
+
+            if sale["on_sale"]:
+                status = f"セール中 ({sale['discount']}% OFF)"
+                price = (
+                    f"¥{int(sale['list_price']):,} "
+                    f"(定価: ¥{int(sale['msrp']):,})"
+                )
+                end_date = escape(sale["end_date"])
+            else:
+                status = "通常"
+                price = "-"
+                end_date = "-"
+
+            rows.append(
+                "<tr>"
+                f"<td>{status}</td>"
+                f'<td><a href="{url}">{title}</a></td>'
+                f"<td>{price}</td>"
+                f"<td>{end_date}</td>"
+                "</tr>"
+            )
+
+        if rows:
+            table_body = "\n".join(rows)
+        else:
+            table_body = '<tr><td colspan="4">該当タイトルなし</td></tr>'
+        sections.append(
+            f"<section><h2>{escape(label)} ({len(products)}件)</h2>"
+            "<table><thead><tr><th>状態</th><th>タイトル</th>"
+            "<th>価格</th><th>セール終了</th></tr></thead>"
+            f"<tbody>{table_body}</tbody></table></section>"
+        )
+
+    return f"""<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Xbox 互換タイトルのセール情報</title>
+  <style>
+    body {{ font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 1100px; padding: 0 1rem; }}
+    table {{ border-collapse: collapse; width: 100%; }}
+    th, td {{ border: 1px solid #ccc; padding: .5rem; text-align: left; }}
+    th {{ background: #f2f2f2; }}
+    section {{ margin: 2rem 0; overflow-x: auto; }}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Xbox 互換タイトルのセール情報</h1>
+    <p>更新: {updated_at} / カタログ取得: {product_count}件</p>
+    {"".join(sections)}
+  </main>
+</body>
+</html>
+"""
+
+
+def main(html_output=None):
     product_ids = get_catalog_ids()
     print(f"取得ID数: {len(product_ids)}件。価格情報を照会中...\n")
 
@@ -126,6 +201,15 @@ def main():
         platform = get_platform(product)
         if platform:
             classified[platform].append(product)
+
+    if html_output:
+        html_output.parent.mkdir(parents=True, exist_ok=True)
+        html_output.write_text(
+            render_html(classified, len(product_ids)),
+            encoding="utf-8",
+        )
+        print(f"GitHub Pages 用 HTML を生成しました: {html_output}")
+        return
 
     print_product_list("オリジナル Xbox", classified["オリジナル Xbox"])
     print_product_list("Xbox 360", classified["Xbox 360"])
@@ -139,5 +223,12 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--html-output",
+        type=Path,
+        help="指定先に GitHub Pages 用の HTML を生成します",
+    )
+    args = parser.parse_args()
+    main(args.html_output)
 
