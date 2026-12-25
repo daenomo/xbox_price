@@ -1,0 +1,53 @@
+# Copilot Instructions
+
+## プロジェクト概要
+
+このリポジトリは、日本の Xbox Store のセール商品を表示する小規模なスタンドアロン Python スクリプトです。`xbox_price.py` は次の2つの Microsoft Store API を呼び出して、割引中の商品情報を出力します。
+
+1. `get_catalog_ids()` が SIGL コレクション API からコンソール向けカタログの Product ID を取得する。
+2. `get_product_details()` が取得した Product ID を Display Catalog API に渡して、ローカライズ済みの商品情報を取得する。
+3. `get_platform()` が初代 Xbox と Xbox 360 の互換タイトルを分類し、`get_sale_info()` がセール状態を判定する。
+4. `print_product_list()` が世代別リストと `[セール中]` または `[通常]` フラグを付けて出力する。
+
+## ビルド、実行、テスト、静的チェック
+
+リポジトリのルートから直接実行します。
+
+```bash
+uv run python xbox_price.py
+```
+
+実行時の依存ライブラリは `requests` です。依存関係は `pyproject.toml` と `uv.lock` で管理し、追加や更新は `uv` を使用します。
+
+```bash
+uv add requests
+```
+
+このリポジトリにはビルド設定、lint 設定、テストスイートはありません。
+
+- 構文チェック: `uv run python -m py_compile xbox_price.py`
+- 個別テストの実行コマンドはありません。現在テストモジュールもありません。
+
+スクリプトはライブの Microsoft API に依存するため、実行にはネットワークアクセスが必要で、上流 API の仕様変更の影響を受けます。
+
+## アーキテクチャと主要な処理フロー
+
+- SIGL コレクション API からゲーム ID のリストを取得する処理と、Display Catalog API から詳細を取得する処理を分離します。
+- `main()` はオーケストレーターとして扱い、各段階の処理はそれぞれの関数に残します。
+- HTTP エラーは各リクエスト直後の `res.raise_for_status()` で検出します。
+- SIGL API リクエストと Display Catalog API リクエストには15秒のタイムアウトを設定します。
+- `get_catalog_ids()` の既定 SIGL ID はコンソール向けカタログを示し、既定では件数制限なしで全件取得します。
+- `get_product_details()` は全 Product ID を最大50件ずつ分割して Display Catalog API に照会します。
+- `get_platform()` は初代 Xbox と Xbox 360 を世代別リストに分類します。初代 Xbox の判定は確定できる Product ID の `ORIGINAL_XBOX_IDS` を優先し、それ以外の互換パッケージは Xbox 360 とみなします。
+- セール判定は `get_sale_info()` が行い、世代リストの各商品には `[セール中]` または `[通常]` を付けます。
+- API のレスポンス構造を前提に、SIGL レスポンスの `id`、Display Catalog の `Products`、`LocalizedProperties`、`DisplaySkuAvailabilities` から情報を取り出します。
+- セール判定は `OrderManagementData.Price.ListPrice` と `MSRP` を比較し、`ListPrice < MSRP` の商品だけを表示します。
+- 商品リンクは `STORE_BASE_URL + product_id` を使用して構築します。
+
+## コード規約
+
+- 日本市場向けの既定値を維持します: `market="JP"`、`language="ja-jp"`、`languages="ja-jp"`。
+- `get_catalog_ids(sigl_id=..., limit=50)` と `get_product_details(product_ids)` の関数境界を維持し、呼び出し側との依存を小さく保ちます。
+- API ベース URL は文字列断片を結合して組み立ています。このパターンは自動 URL 短縮フィルター回避の意図があるため、URL 全体の変更が必要な場合を除き維持します。
+- 不完全な商品データは表示できなくても処理全体を止めない方針です。`main()` にある `KeyError`、`IndexError`、`StopIteration` のガードを維持し、欠損フィールドはスキップします。
+- コンソール出力は日本語です。割引率、セール価格、定価、終了日、Store URL の形式を変更する場合は、明示的な要件がある場合に限ります。
