@@ -15,13 +15,40 @@ SIGLS_API_URL = "https://" + "catalog.gamepass.com" + "/sigls/v2"
 CATALOG_API_URL = "https://" + "displaycatalog.mp.microsoft.com" + "/v7.0/products"
 STORE_BASE_URL = "https://" + "www.xbox.com" + "/ja-jp/games/store/p/"
 
-# 初代 Xbox の互換パッケージ一覧には Xbox 360 互換パッケージと共通の表記が使われるため、
-# 確定できる初代 Xbox タイトルだけ明示的に保持する。
-ORIGINAL_XBOX_IDS = {
-    "BV83SM3191S5",  # カメオ
-    "BXVCFBJBNS17",  # マインドロール/The Elder Scrolls III: Morrowind
+# この一覧には Xbox 360 タイトルも含まれていたため、世代ごとに分けて判定する。
+XBOX_360_JP_IDS = {
+    "BV83SM3191S5",  # カメオ：エレメンツ オブ パワー (Xbox 360)
+    "C2Q32JM0BPZL",  # Fable Anniversary (Xbox 360)
+}
+
+ORIGINAL_XBOX_JP_IDS = {
+    "BXVCFBJBNS17",  # The Elder Scrolls III: Morrowind
     "C2P985H1H42H",  # Fuzion Frenzy
-    "C2Q32JM0BPZL",  # Fable Anniversary
+    "BS7SQNNRB28W",  # Armed and Dangerous
+    "BRG51C5MWFSG",  # ブリンクス・ザ・タイムスイーパー (Blinx: The Time Sweeper)
+    "BVFB8CBS75R6",  # Conker: Live and Reloaded
+    "C4B8XR1LCXR5",  # クリムゾンスカイ: High Road To Revenge
+    "9PF8WJTVFDFL",  # Disney's Chicken Little
+    "BTHC2G28X9H4",  # グーリーズ (Grabbed by the Ghoulies)
+    "C40FNR9XDVK5",  # ジェイド エンパイア ～翡翠の帝国 (Jade Empire)
+    "C17KKS83S9GS",  # Ninja Gaiden Black
+    "9MZ93MFG08SR",  # O・TO・GI ～御伽～
+    "9NH8V72VTJ5K",  # O・TO・GI ～百鬼討伐絵巻～
+    "C3LNP2Q4422J",  # パンツァードラグーン オルタ (Panzer Dragoon Orta)
+    "C5HHPG1TXDNG",  # Psychonauts
+    "C12N0W3G401J",  # Red Faction II
+    "9NP7Q2SSS81W",  # Red Dead Revolver
+    "9P3L7ZQDFJS5",  # Secret Weapons Over Normandy
+    "9NKMR9BW2G2K",  # スター・ウォーズ エピソード3/シスの復讐
+    "BS7CR1KN2W1H",  # STAR WARS Jedi Knight: Jedi Academy
+    "C4HZPD19R8B8",  # STAR WARS Jedi Starfighter
+    "BS8LFD7729CL",  # STAR WARS: Knights of the Old Republic
+    "BQ4GD4LDGLTB",  # Star Wars KOTOR II (Knights of the Old Republic II)
+    "9PHCKKLP981Q",  # STAR WARS Starfighter Special Edition
+    "9N0RPHXHHM4T",  # STAR WARS The Clone Wars
+    "9NLQMZP1CVTV",  # Thrillville
+    "9NJBX726M8J9",  # TimeSplitters 2
+    "9N51S9QZMSB6",  # TimeSplitters Future Perfect
 }
 
 
@@ -65,8 +92,11 @@ def get_product_details(product_ids, batch_size=50):
 def get_platform(product):
     properties = product.get("Properties", {})
     package_family = properties.get("PackageFamilyName", "")
+    product_id = product["ProductId"].upper()
 
-    if product["ProductId"] in ORIGINAL_XBOX_IDS:
+    if product_id in XBOX_360_JP_IDS:
+        return "Xbox 360"
+    if product_id in ORIGINAL_XBOX_JP_IDS:
         return "オリジナル Xbox"
     if "Xbox360BackwardCompatibil" in package_family:
         return "Xbox 360"
@@ -191,7 +221,11 @@ def render_html(classified, product_count):
 
 
 def main(html_output=None):
-    product_ids = get_catalog_ids()
+    product_ids = list(
+        dict.fromkeys(
+            get_catalog_ids() + sorted(ORIGINAL_XBOX_JP_IDS | XBOX_360_JP_IDS)
+        )
+    )
     print(f"取得ID数: {len(product_ids)}件。価格情報を照会中...\n")
 
     products = get_product_details(product_ids)

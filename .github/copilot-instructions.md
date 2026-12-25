@@ -44,9 +44,9 @@ uv add requests
 - `main()` はオーケストレーターとして扱い、各段階の処理はそれぞれの関数に残します。
 - HTTP エラーは各リクエスト直後の `res.raise_for_status()` で検出します。
 - SIGL API リクエストと Display Catalog API リクエストには15秒のタイムアウトを設定します。
-- `get_catalog_ids()` の既定 SIGL ID はコンソール向けカタログを示し、既定では件数制限なしで全件取得します。
+- `get_catalog_ids()` の既定 SIGL ID は Xbox Game Pass Console リストを示し、既定では件数制限なしで全件取得します。`main()` は `ORIGINAL_XBOX_JP_IDS` / `XBOX_360_JP_IDS` を追加して重複を除きます。
 - `get_product_details()` は全 Product ID を最大50件ずつ分割して Display Catalog API に照会します。
-- `get_platform()` は初代 Xbox と Xbox 360 を世代別リストに分類します。初代 Xbox の判定は確定できる Product ID の `ORIGINAL_XBOX_IDS` を優先し、それ以外の互換パッケージは Xbox 360 とみなします。
+- `get_platform()` は `XBOX_360_JP_IDS`、`ORIGINAL_XBOX_JP_IDS` の順に優先して世代を分類し、それ以外は `Xbox360BackwardCompatibil` パッケージ情報で Xbox 360 と判定します。
 - セール判定は `get_sale_info()` が行い、世代リストの各商品には `[セール中]` または `[通常]` を付けます。
 - API のレスポンス構造を前提に、SIGL レスポンスの `id`、Display Catalog の `Products`、`LocalizedProperties`、`DisplaySkuAvailabilities` から情報を取り出します。
 - セール判定は `OrderManagementData.Price.ListPrice` と `MSRP` を比較し、`ListPrice < MSRP` の商品だけを表示します。
