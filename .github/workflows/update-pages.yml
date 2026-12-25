@@ -24,8 +24,15 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
+      - name: Download repository source
+        run: |
+          curl --fail --location --silent --show-error \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/archive/refs/heads/$GITHUB_REF_NAME.tar.gz" \
+            --output "$RUNNER_TEMP/source.tar.gz"
+          mkdir -p "$GITHUB_WORKSPACE/source"
+          tar -xzf "$RUNNER_TEMP/source.tar.gz" \
+            --strip-components=1 \
+            -C "$GITHUB_WORKSPACE/source"
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v6
@@ -35,9 +42,11 @@ jobs:
 
       - name: Install dependencies
         run: uv sync --frozen
+        working-directory: source
 
       - name: Generate static page
         run: uv run python xbox_price.py --html-output site/index.html
+        working-directory: source
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -45,7 +54,7 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: source/site
 
       - name: Deploy to GitHub Pages
         id: deployment
