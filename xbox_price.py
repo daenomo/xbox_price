@@ -217,13 +217,14 @@ def render_html(classified, product_count):
                 f"(定価: ¥{int(sale['msrp']):,})"
             )
             end_date = escape(sale["end_date"])
+            sort_end_date = escape(sale["end_date"], quote=True)
 
             rows.append(
                 "<tr>"
-                f"<td>{status}</td>"
+                f'<td data-sort-type="number" data-sort-value="{sale["discount"]}">{status}</td>'
                 f'<td><a href="{url}">{title}</a></td>'
-                f"<td>{price}</td>"
-                f"<td>{end_date}</td>"
+                f'<td data-sort-type="number" data-sort-value="{sale["list_price"]}">{price}</td>'
+                f'<td data-sort-value="{sort_end_date}">{end_date}</td>'
                 "</tr>"
             )
 
@@ -233,10 +234,62 @@ def render_html(classified, product_count):
             table_body = '<tr><td colspan="4">該当タイトルなし</td></tr>'
         sections.append(
             f"<section><h2>{escape(label)} セール中 ({len(sale_products)}件)</h2>"
-            "<table><thead><tr><th>状態</th><th>タイトル</th>"
-            "<th>価格</th><th>セール終了</th></tr></thead>"
+            "<table><thead><tr>"
+            '<th scope="col" aria-sort="none"><button type="button" class="sort-button">状態<span class="sort-indicator" aria-hidden="true"></span></button></th>'
+            '<th scope="col" aria-sort="none"><button type="button" class="sort-button">タイトル<span class="sort-indicator" aria-hidden="true"></span></button></th>'
+            '<th scope="col" aria-sort="none"><button type="button" class="sort-button">価格<span class="sort-indicator" aria-hidden="true"></span></button></th>'
+            '<th scope="col" aria-sort="none"><button type="button" class="sort-button">セール終了<span class="sort-indicator" aria-hidden="true"></span></button></th>'
+            "</tr></thead>"
             f"<tbody>{table_body}</tbody></table></section>"
         )
+
+    sort_script = """
+<script>
+(() => {
+  const collator = new Intl.Collator("ja", { numeric: true, sensitivity: "base" });
+
+  document.querySelectorAll("table").forEach((table) => {
+    const headers = Array.from(table.tHead.rows[0].cells);
+    const body = table.tBodies[0];
+
+    headers.forEach((header, columnIndex) => {
+      const button = header.querySelector(".sort-button");
+      button.addEventListener("click", () => {
+        const direction =
+          header.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
+        const multiplier = direction === "ascending" ? 1 : -1;
+
+        headers.forEach((item) => {
+          item.setAttribute("aria-sort", "none");
+          item.querySelector(".sort-indicator").textContent = "";
+        });
+        header.setAttribute("aria-sort", direction);
+        button.querySelector(".sort-indicator").textContent =
+          direction === "ascending" ? "▲" : "▼";
+
+        const rows = Array.from(body.rows)
+          .map((row, index) => ({ row, index }))
+          .filter(({ row }) => row.cells.length === headers.length);
+
+        rows.sort((left, right) => {
+          const leftCell = left.row.cells[columnIndex];
+          const rightCell = right.row.cells[columnIndex];
+          const leftValue = leftCell.dataset.sortValue ?? leftCell.textContent.trim();
+          const rightValue = rightCell.dataset.sortValue ?? rightCell.textContent.trim();
+          const comparison = leftCell.dataset.sortType === "number"
+            ? Number(leftValue) - Number(rightValue)
+            : collator.compare(leftValue, rightValue);
+
+          return comparison * multiplier || left.index - right.index;
+        });
+
+        rows.forEach(({ row }) => body.append(row));
+      });
+    });
+  });
+})();
+</script>
+"""
 
     return f"""<!doctype html>
 <html lang="ja">
@@ -248,7 +301,9 @@ def render_html(classified, product_count):
     body {{ font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 1100px; padding: 0 1rem; }}
     table {{ border-collapse: collapse; width: 100%; }}
     th, td {{ border: 1px solid #ccc; padding: .5rem; text-align: left; }}
-    th {{ background: #f2f2f2; }}
+    th {{ background: #f2f2f2; padding: 0; }}
+    .sort-button {{ background: transparent; border: 0; color: inherit; cursor: pointer; font: inherit; padding: .5rem; text-align: left; width: 100%; }}
+    .sort-button:focus-visible {{ outline: 2px solid #005a9c; outline-offset: -2px; }}
     section {{ margin: 2rem 0; overflow-x: auto; }}
   </style>
 </head>
@@ -257,6 +312,7 @@ def render_html(classified, product_count):
     <h1>Xbox 互換タイトルのセール情報</h1>
     <p>更新: {updated_at} / 商品ID照会: {product_count}件</p>
     {"".join(sections)}
+    {sort_script}
   </main>
 </body>
 </html>

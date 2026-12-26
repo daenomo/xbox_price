@@ -79,5 +79,36 @@ class GetPlatformTests(unittest.TestCase):
         )
 
 
+class RenderHtmlTests(unittest.TestCase):
+    def test_table_headers_are_sortable_and_rows_have_sort_values(self):
+        product = {
+            "ProductId": "PRODUCTID123",
+            "LocalizedProperties": [{"ProductTitle": "テストタイトル"}],
+            "DisplaySkuAvailabilities": [
+                {
+                    "Availabilities": [
+                        {
+                            "Actions": ["Purchase"],
+                            "OrderManagementData": {
+                                "Price": {"ListPrice": 100, "MSRP": 200}
+                            },
+                            "Conditions": {"EndDate": "2026-12-31T00:00:00Z"},
+                        }
+                    ]
+                }
+            ],
+        }
+
+        html = xbox_price.render_html(
+            {"オリジナル Xbox": [product], "Xbox 360": []},
+            product_count=1,
+        )
+
+        self.assertEqual(html.count('class="sort-button"'), 8)
+        self.assertIn('data-sort-type="number" data-sort-value="50"', html)
+        self.assertIn('data-sort-value="100"', html)
+        self.assertIn("new Intl.Collator", html)
+
+
 if __name__ == "__main__":
     unittest.main()
