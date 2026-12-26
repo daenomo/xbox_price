@@ -25,6 +25,7 @@ uv run python xbox_price.py --html-output site/index.html
 ```
 
 `.github/workflows/update-pages.yml` は `main` への push、手動実行、毎日の定期実行で HTML を生成して Pages にデプロイします。
+`.github/workflows/pull-request-checks.yml` は PR のテストと構文チェックを行い、`.github/workflows/dependabot-auto-merge.yml` は Dependabot のパッチ・マイナー更新だけをテスト成功後に squash で自動マージします。自動マージの write 権限を使うワークフローは `pull_request_target` でPRコードを checkout/実行しないでください。
 
 実行時の依存ライブラリは `requests` です。依存関係は `pyproject.toml` と `uv.lock` で管理し、追加や更新は `uv` を使用します。
 

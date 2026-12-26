@@ -1,0 +1,44 @@
+name: Pull request checks
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download repository source
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          curl --fail --location --silent --show-error \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/archive/$SOURCE_SHA.tar.gz" \
+            --output "$RUNNER_TEMP/source.tar.gz"
+          mkdir -p "$RUNNER_TEMP/source"
+          tar -xzf "$RUNNER_TEMP/source.tar.gz" \
+            --strip-components=1 \
+            -C "$RUNNER_TEMP/source"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+        working-directory: ${{ runner.temp }}/source
+
+      - name: Run unit tests
+        run: uv run --frozen python -m unittest discover -s tests
+        working-directory: ${{ runner.temp }}/source
+
+      - name: Check Python syntax
+        run: uv run --frozen python -m py_compile xbox_price.py tests/test_xbox_price.py
+        working-directory: ${{ runner.temp }}/source
