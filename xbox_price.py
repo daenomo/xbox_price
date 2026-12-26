@@ -15,12 +15,7 @@ SIGLS_API_URL = "https://" + "catalog.gamepass.com" + "/sigls/v2"
 CATALOG_API_URL = "https://" + "displaycatalog.mp.microsoft.com" + "/v7.0/products"
 STORE_BASE_URL = "https://" + "www.xbox.com" + "/ja-jp/games/store/p/"
 
-# この一覧には Xbox 360 タイトルも含まれていたため、世代ごとに分けて判定する。
-XBOX_360_JP_IDS = {
-    "BV83SM3191S5",  # カメオ：エレメンツ オブ パワー (Xbox 360)
-    "C2Q32JM0BPZL",  # Fable Anniversary (Xbox 360)
-}
-
+# 初代 Xbox の互換パッケージは Xbox 360 と共通の表記になるため、既知の ID で区別する。
 ORIGINAL_XBOX_JP_IDS = {
     "BXVCFBJBNS17",  # The Elder Scrolls III: Morrowind
     "C2P985H1H42H",  # Fuzion Frenzy
@@ -53,11 +48,11 @@ ORIGINAL_XBOX_JP_IDS = {
 
 
 # 1. コレクションAPIから商品IDリストを取得する（例: コンソール向けカタログ）
-def get_catalog_ids(sigl_id="f6f1f99f-9b49-4ccd-b3bf-4d9767a77f5e", limit=None):
+def get_catalog_ids(sigl_id="29a81209-df6f-41fd-a528-2ae6b91f719c", limit=None):
     params = {
         "id": sigl_id,
-        "language": "ja-jp",
-        "market": "JP"
+        "language": "ja",
+        "market": "jp"
     }
     res = requests.get(SIGLS_API_URL, params=params, headers=HEADERS, timeout=15)
     res.raise_for_status()
@@ -94,8 +89,6 @@ def get_platform(product):
     package_family = properties.get("PackageFamilyName", "")
     product_id = product["ProductId"].upper()
 
-    if product_id in XBOX_360_JP_IDS:
-        return "Xbox 360"
     if product_id in ORIGINAL_XBOX_JP_IDS:
         return "オリジナル Xbox"
     if "Xbox360BackwardCompatibil" in package_family:
@@ -129,25 +122,25 @@ def get_sale_info(product):
 
 
 def print_product_list(label, products):
-    print(f"\n## {label}（{len(products)}件）")
-    if not products:
+    sale_products = [
+        (product, sale)
+        for product in products
+        if (sale := get_sale_info(product))["on_sale"]
+    ]
+    print(f"\n## {label} セール中（{len(sale_products)}件）")
+    if not sale_products:
         print("該当なし")
         return
 
-    for product in products:
+    for product, sale in sale_products:
         title = product["LocalizedProperties"][0]["ProductTitle"]
         product_id = product["ProductId"]
-        sale = get_sale_info(product)
-
-        if sale["on_sale"]:
-            print(f"[セール中] 【{sale['discount']}% OFF】{title}")
-            print(
-                f"  価格: ¥{int(sale['list_price']):,} "
-                f"(定価: ¥{int(sale['msrp']):,})"
-            )
-            print(f"  終了: {sale['end_date']}")
-        else:
-            print(f"[通常] {title}")
+        print(f"[セール中] 【{sale['discount']}% OFF】{title}")
+        print(
+            f"  価格: ¥{int(sale['list_price']):,} "
+            f"(定価: ¥{int(sale['msrp']):,})"
+        )
+        print(f"  終了: {sale['end_date']}")
         print(f"  URL : {STORE_BASE_URL}{product_id}")
 
 
@@ -157,23 +150,21 @@ def render_html(classified, product_count):
 
     for label, products in classified.items():
         rows = []
-        for product in products:
+        sale_products = [
+            (product, sale)
+            for product in products
+            if (sale := get_sale_info(product))["on_sale"]
+        ]
+        for product, sale in sale_products:
             title = escape(product["LocalizedProperties"][0]["ProductTitle"])
             product_id = escape(product["ProductId"], quote=True)
             url = f"{STORE_BASE_URL}{product_id}"
-            sale = get_sale_info(product)
-
-            if sale["on_sale"]:
-                status = f"セール中 ({sale['discount']}% OFF)"
-                price = (
-                    f"¥{int(sale['list_price']):,} "
-                    f"(定価: ¥{int(sale['msrp']):,})"
-                )
-                end_date = escape(sale["end_date"])
-            else:
-                status = "通常"
-                price = "-"
-                end_date = "-"
+            status = f"セール中 ({sale['discount']}% OFF)"
+            price = (
+                f"¥{int(sale['list_price']):,} "
+                f"(定価: ¥{int(sale['msrp']):,})"
+            )
+            end_date = escape(sale["end_date"])
 
             rows.append(
                 "<tr>"
@@ -189,7 +180,7 @@ def render_html(classified, product_count):
         else:
             table_body = '<tr><td colspan="4">該当タイトルなし</td></tr>'
         sections.append(
-            f"<section><h2>{escape(label)} ({len(products)}件)</h2>"
+            f"<section><h2>{escape(label)} セール中 ({len(sale_products)}件)</h2>"
             "<table><thead><tr><th>状態</th><th>タイトル</th>"
             "<th>価格</th><th>セール終了</th></tr></thead>"
             f"<tbody>{table_body}</tbody></table></section>"
@@ -212,7 +203,7 @@ def render_html(classified, product_count):
 <body>
   <main>
     <h1>Xbox 互換タイトルのセール情報</h1>
-    <p>更新: {updated_at} / カタログ取得: {product_count}件</p>
+    <p>更新: {updated_at} / 商品ID照会: {product_count}件</p>
     {"".join(sections)}
   </main>
 </body>
@@ -223,7 +214,7 @@ def render_html(classified, product_count):
 def main(html_output=None):
     product_ids = list(
         dict.fromkeys(
-            get_catalog_ids() + sorted(ORIGINAL_XBOX_JP_IDS | XBOX_360_JP_IDS)
+            get_catalog_ids() + sorted(ORIGINAL_XBOX_JP_IDS)
         )
     )
     print(f"取得ID数: {len(product_ids)}件。価格情報を照会中...\n")

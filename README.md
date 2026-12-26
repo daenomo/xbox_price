@@ -13,7 +13,7 @@ uv sync --frozen
 uv run python xbox_price.py
 ```
 
-コンソールにはタイトルとセール状態を表示し、セール中の商品には価格、終了日時、Store の商品ページも表示します。GitHub Pages 用の HTML をローカルで生成する場合は、出力先を指定します。
+コンソールにはセール中のタイトルだけを表示し、割引率、価格、終了日時、Store の商品ページを掲載します。GitHub Pages 用の HTML をローカルで生成する場合は、出力先を指定します。
 
 ```bash
 uv run python xbox_price.py --html-output site/index.html
@@ -21,7 +21,7 @@ uv run python xbox_price.py --html-output site/index.html
 
 ## データの取得
 
-SIGL コレクション API の商品 ID に、既知の日本向け初代 Xbox / Xbox 360 タイトル ID を加えて重複を除き、Display Catalog API に50件ずつ照会します。既知の商品 ID とパッケージ情報から互換世代を分類し、セール価格と定価を比較してセール中かどうかを判定します。
+SIGL の「すべてのゲーム」リストの商品 ID に、既知の日本向け初代 Xbox タイトル ID を加えて重複を除き、Display Catalog API に50件ずつ照会します。既知の商品 ID とパッケージ情報から互換世代を分類し、セール中の初代 Xbox / Xbox 360 タイトルだけを表示します。
 
 ## GitHub Pages の更新
 
