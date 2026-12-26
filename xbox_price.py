@@ -26,38 +26,6 @@ SIGL_IDS = (
     "29a81209-df6f-41fd-a528-2ae6b91f719c",
 )
 
-# 初代 Xbox の互換パッケージは Xbox 360 と共通の表記になるため、既知の ID で区別する。
-ORIGINAL_XBOX_JP_IDS = {
-    "BXVCFBJBNS17",  # The Elder Scrolls III: Morrowind
-    "C2P985H1H42H",  # Fuzion Frenzy
-    "BS7SQNNRB28W",  # Armed and Dangerous
-    "BRG51C5MWFSG",  # ブリンクス・ザ・タイムスイーパー (Blinx: The Time Sweeper)
-    "BVFB8CBS75R6",  # Conker: Live and Reloaded
-    "C4B8XR1LCXR5",  # クリムゾンスカイ: High Road To Revenge
-    "9PF8WJTVFDFL",  # Disney's Chicken Little
-    "BTHC2G28X9H4",  # グーリーズ (Grabbed by the Ghoulies)
-    "C40FNR9XDVK5",  # ジェイド エンパイア ～翡翠の帝国 (Jade Empire)
-    "C17KKS83S9GS",  # Ninja Gaiden Black
-    "9MZ93MFG08SR",  # O・TO・GI ～御伽～
-    "9NH8V72VTJ5K",  # O・TO・GI ～百鬼討伐絵巻～
-    "C3LNP2Q4422J",  # パンツァードラグーン オルタ (Panzer Dragoon Orta)
-    "C5HHPG1TXDNG",  # Psychonauts
-    "C12N0W3G401J",  # Red Faction II
-    "9NP7Q2SSS81W",  # Red Dead Revolver
-    "9P3L7ZQDFJS5",  # Secret Weapons Over Normandy
-    "9NKMR9BW2G2K",  # スター・ウォーズ エピソード3/シスの復讐
-    "BS7CR1KN2W1H",  # STAR WARS Jedi Knight: Jedi Academy
-    "C4HZPD19R8B8",  # STAR WARS Jedi Starfighter
-    "BS8LFD7729CL",  # STAR WARS: Knights of the Old Republic
-    "BQ4GD4LDGLTB",  # Star Wars KOTOR II (Knights of the Old Republic II)
-    "9PHCKKLP981Q",  # STAR WARS Starfighter Special Edition
-    "9N0RPHXHHM4T",  # STAR WARS The Clone Wars
-    "9NLQMZP1CVTV",  # Thrillville
-    "9NJBX726M8J9",  # TimeSplitters 2
-    "9N51S9QZMSB6",  # TimeSplitters Future Perfect
-}
-
-
 # 1. 複数のコレクションAPIから商品IDリストを取得する
 def get_catalog_ids(sigl_id=None, limit=None):
     sigl_ids = (sigl_id,) if sigl_id is not None else SIGL_IDS
@@ -133,7 +101,7 @@ def get_product_details(product_ids, batch_size=50):
 
 
 # 3. 初代 Xbox と Xbox 360 の互換タイトルを分類し、セール状態を付けて表示
-def get_platform(product, original_xbox_ids=ORIGINAL_XBOX_JP_IDS, xbox360_ids=()):
+def get_platform(product, original_xbox_ids, xbox360_ids=()):
     properties = product.get("Properties", {})
     package_family = properties.get("PackageFamilyName", "")
     product_id = product["ProductId"].upper()
@@ -321,9 +289,7 @@ def render_html(classified, product_count):
 
 def main(html_output=None):
     backward_compatibility_ids = get_backward_compatibility_ids()
-    original_xbox_ids = ORIGINAL_XBOX_JP_IDS | set(
-        backward_compatibility_ids["xboxOG"]
-    )
+    original_xbox_ids = set(backward_compatibility_ids["xboxOG"])
     xbox360_ids = set(backward_compatibility_ids["xbox360"])
     product_ids = list(
         dict.fromkeys(

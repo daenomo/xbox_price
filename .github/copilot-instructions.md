@@ -46,9 +46,9 @@ uv add requests
 - `main()` はオーケストレーターとして扱い、各段階の処理はそれぞれの関数に残します。
 - HTTP エラーは各リクエスト直後の `res.raise_for_status()` で検出します。
 - SIGL、後方互換リスト、Display Catalog API の各リクエストには15秒のタイムアウトを設定します。
-- `get_catalog_ids()` は `SIGL_IDS` に定義された日本向け3リストを取得・統合し、重複を除きます。`main()` は後方互換リストと `ORIGINAL_XBOX_JP_IDS` も加えて重複を除きます。
+- `get_catalog_ids()` は `SIGL_IDS` に定義された日本向け3リストを取得・統合し、重複を除きます。`main()` は後方互換リストの `xboxOG` / `xbox360` IDを加えて重複を除きます。
 - `get_product_details()` は全 Product ID を最大50件ずつ分割して Display Catalog API に照会します。
-- `get_platform()` は初代 Xbox IDを優先し、後方互換ページの世代別IDと `Xbox360BackwardCompatibil` パッケージ情報から Xbox 360 を判定します。
+- `get_platform()` は後方互換ページから動的取得した初代 Xbox IDを優先し、世代別IDと `Xbox360BackwardCompatibil` パッケージ情報から Xbox 360 を判定します。
 - セール判定は `get_sale_info()` が行います。コンソールと HTML の一覧にはセール中の商品だけを表示します。
 - API のレスポンス構造を前提に、SIGL レスポンスの `id`、Display Catalog の `Products`、`LocalizedProperties`、`DisplaySkuAvailabilities` から情報を取り出します。
 - セール判定は `OrderManagementData.Price.ListPrice` と `MSRP` を比較し、`ListPrice < MSRP` の商品だけを表示します。
