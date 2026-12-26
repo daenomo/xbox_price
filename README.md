@@ -21,7 +21,7 @@ uv run python xbox_price.py --html-output site/index.html
 
 ## データの取得
 
-SIGL の「すべてのゲーム」リストの商品 ID に、既知の日本向け初代 Xbox タイトル ID を加えて重複を除き、Display Catalog API に50件ずつ照会します。既知の商品 ID とパッケージ情報から互換世代を分類し、セール中の初代 Xbox / Xbox 360 タイトルだけを表示します。
+指定された3つの日本向け SIGL リストと、Xbox の後方互換ページが公開する初代 Xbox / Xbox 360 の商品 ID を統合して重複を除き、Display Catalog API に50件ずつ照会します。後方互換リストの商品 ID とパッケージ情報から世代を分類し、日本ストアでセール中の初代 Xbox / Xbox 360 タイトルだけを表示します。
 
 ## GitHub Pages の更新
 

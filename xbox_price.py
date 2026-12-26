@@ -1,4 +1,6 @@
 import argparse
+import json
+import re
 from datetime import datetime
 from html import escape
 from pathlib import Path
@@ -14,6 +16,15 @@ HEADERS = {
 SIGLS_API_URL = "https://" + "catalog.gamepass.com" + "/sigls/v2"
 CATALOG_API_URL = "https://" + "displaycatalog.mp.microsoft.com" + "/v7.0/products"
 STORE_BASE_URL = "https://" + "www.xbox.com" + "/ja-jp/games/store/p/"
+BACKWARD_COMPATIBILITY_IDS_URL = (
+    "https://" + "www.xbox.com"
+    + "/en-US/games/backward-compatibility/js/xcat-bi-urls2.json"
+)
+SIGL_IDS = (
+    "95f39cf3-48ec-4d3c-83e6-a7f6916fbdfe",
+    "f6f1f99f-9b49-4ccd-b3bf-4d9767a77f5e",
+    "29a81209-df6f-41fd-a528-2ae6b91f719c",
+)
 
 # 初代 Xbox の互換パッケージは Xbox 360 と共通の表記になるため、既知の ID で区別する。
 ORIGINAL_XBOX_JP_IDS = {
@@ -47,20 +58,58 @@ ORIGINAL_XBOX_JP_IDS = {
 }
 
 
-# 1. コレクションAPIから商品IDリストを取得する（例: コンソール向けカタログ）
-def get_catalog_ids(sigl_id="29a81209-df6f-41fd-a528-2ae6b91f719c", limit=None):
-    params = {
-        "id": sigl_id,
-        "language": "ja",
-        "market": "jp"
-    }
-    res = requests.get(SIGLS_API_URL, params=params, headers=HEADERS, timeout=15)
-    res.raise_for_status()
-    data = res.json()
-    
-    # 先頭要素はメタデータなので除外し、idを持つ要素だけ抽出
-    ids = [item["id"] for item in data if "id" in item]
+# 1. 複数のコレクションAPIから商品IDリストを取得する
+def get_catalog_ids(sigl_id=None, limit=None):
+    sigl_ids = (sigl_id,) if sigl_id is not None else SIGL_IDS
+    ids = []
+    for current_sigl_id in sigl_ids:
+        params = {
+            "id": current_sigl_id,
+            "language": "ja",
+            "market": "jp"
+        }
+        res = requests.get(SIGLS_API_URL, params=params, headers=HEADERS, timeout=15)
+        res.raise_for_status()
+        data = res.json()
+
+        # 先頭要素はメタデータなので除外し、idを持つ要素だけ抽出
+        ids.extend(item["id"] for item in data if "id" in item)
+
+    ids = list(dict.fromkeys(product_id.upper() for product_id in ids))
     return ids if limit is None else ids[:limit]
+
+
+def get_backward_compatibility_ids():
+    res = requests.get(
+        BACKWARD_COMPATIBILITY_IDS_URL,
+        headers=HEADERS,
+        timeout=15,
+    )
+    res.raise_for_status()
+
+    ids_by_generation = {}
+    for generation in ("xbox360", "xboxOG"):
+        match = re.search(
+            rf'gameIdArrays\["{generation}"\]\s*=\s*(\[[^\]]*\])\s*;',
+            res.text,
+        )
+        if match is None:
+            raise ValueError(
+                f"Xbox backward-compatibility ID list not found: {generation}"
+            )
+
+        product_ids = json.loads(match.group(1))
+        if not isinstance(product_ids, list) or not all(
+            isinstance(product_id, str) for product_id in product_ids
+        ):
+            raise ValueError(
+                f"Invalid Xbox backward-compatibility ID list: {generation}"
+            )
+        ids_by_generation[generation] = list(
+            dict.fromkeys(product_id.upper() for product_id in product_ids)
+        )
+
+    return ids_by_generation
 
 
 # 2. カタログAPIから価格やタイトルなどの詳細を取得する
@@ -84,14 +133,17 @@ def get_product_details(product_ids, batch_size=50):
 
 
 # 3. 初代 Xbox と Xbox 360 の互換タイトルを分類し、セール状態を付けて表示
-def get_platform(product):
+def get_platform(product, original_xbox_ids=ORIGINAL_XBOX_JP_IDS, xbox360_ids=()):
     properties = product.get("Properties", {})
     package_family = properties.get("PackageFamilyName", "")
     product_id = product["ProductId"].upper()
 
-    if product_id in ORIGINAL_XBOX_JP_IDS:
+    if product_id in original_xbox_ids:
         return "オリジナル Xbox"
-    if "Xbox360BackwardCompatibil" in package_family:
+    if (
+        product_id in xbox360_ids
+        or "Xbox360BackwardCompatibil" in package_family
+    ):
         return "Xbox 360"
     return None
 
@@ -212,9 +264,16 @@ def render_html(classified, product_count):
 
 
 def main(html_output=None):
+    backward_compatibility_ids = get_backward_compatibility_ids()
+    original_xbox_ids = ORIGINAL_XBOX_JP_IDS | set(
+        backward_compatibility_ids["xboxOG"]
+    )
+    xbox360_ids = set(backward_compatibility_ids["xbox360"])
     product_ids = list(
         dict.fromkeys(
-            get_catalog_ids() + sorted(ORIGINAL_XBOX_JP_IDS)
+            get_catalog_ids()
+            + sorted(original_xbox_ids)
+            + sorted(xbox360_ids)
         )
     )
     print(f"取得ID数: {len(product_ids)}件。価格情報を照会中...\n")
@@ -223,7 +282,7 @@ def main(html_output=None):
     classified = {"オリジナル Xbox": [], "Xbox 360": []}
 
     for product in products:
-        platform = get_platform(product)
+        platform = get_platform(product, original_xbox_ids, xbox360_ids)
         if platform:
             classified[platform].append(product)
 
