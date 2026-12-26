@@ -63,5 +63,5 @@ sequenceDiagram
 
 ## 依存関係の更新
 
-Dependabot が `uv` の Python パッケージと GitHub Actions を毎週確認し、更新 PR を作成します。
+Dependabot が `uv` の Python パッケージと GitHub Actions を毎日午前9時（日本時間）に確認し、更新 PR を作成します。
 パッチ・マイナー更新は PR のテスト成功後に squash で自動マージし、メジャー更新は手動確認にします。
