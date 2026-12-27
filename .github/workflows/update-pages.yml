@@ -34,18 +34,16 @@ jobs:
             --strip-components=1 \
             -C "$GITHUB_WORKSPACE/source"
 
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v10.4.2
-        with:
-          python-version: "3.12"
-          enable-cache: true
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
 
-      - name: Install dependencies
-        run: uv sync --frozen
-        working-directory: source
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: source -> target
 
       - name: Generate static page
-        run: uv run python xbox_price.py --html-output site/index.html
+        run: cargo run --release --locked -- --html-output site/index.html
         working-directory: source
 
       - name: Configure GitHub Pages

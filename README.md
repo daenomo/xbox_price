@@ -1,22 +1,21 @@
 # Xbox Price
 
-日本の Xbox Store から、オリジナル Xbox と Xbox 360 の互換タイトルおよびセール情報を取得して表示するスクリプトです。
+日本の Xbox Store から、オリジナル Xbox と Xbox 360 の互換タイトルおよびセール情報を取得して表示する Rust 製ツールです。
 
 **公開ページ:** https://daenomo.github.io/xbox_price/
 
 ## 実行方法
 
-Python 3.12 以上と [uv](https://docs.astral.sh/uv/) を使用します。
+Rust stable と Cargo を使用します。
 
 ```bash
-uv sync --frozen
-uv run python xbox_price.py
+cargo run --locked
 ```
 
 コンソールにはセール中のタイトルだけを表示し、割引率、価格、終了日時、Store の商品ページを掲載します。GitHub Pages 用の HTML をローカルで生成する場合は、出力先を指定します。
 
 ```bash
-uv run python xbox_price.py --html-output site/index.html
+cargo run --locked -- --html-output site/index.html
 ```
 
 ## データの取得
@@ -28,7 +27,7 @@ uv run python xbox_price.py --html-output site/index.html
 ```mermaid
 sequenceDiagram
     actor User as 実行元
-    participant Script as xbox_price.py
+    participant Script as xbox-price
     participant BC as Xbox後方互換リスト
     participant SIGL as SIGL API
     participant Catalog as Display Catalog API
@@ -53,6 +52,14 @@ sequenceDiagram
     end
 ```
 
+## テストと静的チェック
+
+```bash
+cargo fmt --all -- --check
+cargo test --locked
+cargo clippy --locked --all-targets -- -D warnings
+```
+
 ## GitHub Pages の更新
 
 `.github/workflows/update-pages.yml` が次のタイミングで結果ページを生成し、GitHub Pages にデプロイします。
@@ -63,5 +70,4 @@ sequenceDiagram
 
 ## 依存関係の更新
 
-Dependabot が `uv` の Python パッケージと GitHub Actions を毎日午前9時（日本時間）に確認し、更新 PR を作成します。
-パッチ・マイナー更新は PR のテスト成功後に squash で自動マージし、メジャー更新は手動確認にします。
+Dependabot が Cargo のクレートと GitHub Actions を毎日午前9時（日本時間）に確認し、更新 PR を作成します。パッチ・マイナー更新は PR のテスト成功後に squash で自動マージし、メジャー更新は手動確認にします。

@@ -20,25 +20,29 @@ jobs:
           curl --fail --location --silent --show-error \
             "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/archive/$SOURCE_SHA.tar.gz" \
             --output "$RUNNER_TEMP/source.tar.gz"
-          mkdir -p "$RUNNER_TEMP/source"
+          mkdir -p "$GITHUB_WORKSPACE/source"
           tar -xzf "$RUNNER_TEMP/source.tar.gz" \
             --strip-components=1 \
-            -C "$RUNNER_TEMP/source"
+            -C "$GITHUB_WORKSPACE/source"
 
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v10.4.2
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
         with:
-          python-version: "3.12"
-          enable-cache: true
+          components: rustfmt, clippy
 
-      - name: Install dependencies
-        run: uv sync --frozen
-        working-directory: ${{ runner.temp }}/source
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: source -> target
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+        working-directory: source
 
       - name: Run unit tests
-        run: uv run --frozen python -m unittest discover -s tests
-        working-directory: ${{ runner.temp }}/source
+        run: cargo test --locked
+        working-directory: source
 
-      - name: Check Python syntax
-        run: uv run --frozen python -m py_compile xbox_price.py tests/test_xbox_price.py
-        working-directory: ${{ runner.temp }}/source
+      - name: Run Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+        working-directory: source
