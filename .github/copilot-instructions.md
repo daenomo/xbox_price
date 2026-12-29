@@ -2,29 +2,30 @@
 
 ## Project overview
 
-This repository is a Rust CLI that displays Japanese Xbox Store sales for original Xbox and Xbox 360 backward-compatible games.
+This repository is a Go CLI that displays Japanese Xbox Store sales for original Xbox and Xbox 360 backward-compatible games.
 
-- `src/main.rs` defines the `--html-output` CLI option.
-- `src/lib.rs` fetches SIGL and Xbox backward-compatibility IDs, requests Display Catalog product data, classifies generations, filters sales, and renders console/HTML output.
-- `Cargo.toml` and `Cargo.lock` manage dependencies.
+- `main.go` defines the CLI and implements HTTP collection, generation classification, sale filtering, and console/HTML output.
+- `main_test.go` covers parsing, deduplication, classification, sale detection, and HTML rendering.
+- `go.mod` declares the Go version and module path. The app uses only the standard library.
 
 ## Build, run, test, and lint
 
-Run from the repository root:
+Use mise to install the pinned Go toolchain, then run from the repository root:
 
 ```bash
-cargo run --locked
-cargo run --locked -- --html-output site/index.html
-cargo fmt --all -- --check
-cargo test --locked
-cargo clippy --locked --all-targets -- -D warnings
+mise install
+mise exec -- go run .
+mise exec -- go run . --html-output site/index.html
+mise exec -- gofmt -w .
+mise exec -- go test ./...
+mise exec -- go vet ./...
 ```
 
 ## Architecture and behavior
 
-- Fetch all three IDs in `SIGL_IDS` and the `xbox360` / `xboxOG` arrays from Xbox's backward-compatibility page.
+- Fetch all three IDs in `siglIDs` and the `xbox360` / `xboxOG` arrays from Xbox's backward-compatibility page.
 - Merge and deduplicate product IDs, then request the Display Catalog API in batches of at most 50.
-- Use typed Serde models for API responses. Optional fields represent incomplete upstream data; propagate request and deserialization errors with context.
+- Use typed JSON models for API responses. Optional fields represent incomplete upstream data; propagate request and deserialization errors with context.
 - Classify original Xbox before Xbox 360. Use the official generation lists and retain `Xbox360BackwardCompatibil` package-family detection as a fallback.
 - A title is on sale only when a Purchase availability has `ListPrice < MSRP`. Render only sale titles.
 - Preserve the sortable HTML headers, Japanese locale, JST update time, and Xbox Store product links.
@@ -34,6 +35,6 @@ cargo clippy --locked --all-targets -- -D warnings
 
 ## Code conventions
 
-- Keep API URLs assembled with `concat!` string fragments.
+- Keep HTTP timeouts and error context on all API calls.
 - Keep user-facing output in Japanese.
 - Surface errors; avoid broad catches and success-shaped fallbacks.

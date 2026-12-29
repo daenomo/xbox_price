@@ -34,16 +34,14 @@ jobs:
             --strip-components=1 \
             -C "$GITHUB_WORKSPACE/source"
 
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache Cargo dependencies
-        uses: Swatinem/rust-cache@v2
+      - name: Set up Go
+        uses: actions/setup-go@v6
         with:
-          workspaces: source -> target
+          go-version-file: source/go.mod
+          cache: false
 
       - name: Generate static page
-        run: cargo run --release --locked -- --html-output site/index.html
+        run: go run . --html-output site/index.html
         working-directory: source
 
       - name: Configure GitHub Pages

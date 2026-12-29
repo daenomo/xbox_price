@@ -25,24 +25,20 @@ jobs:
             --strip-components=1 \
             -C "$GITHUB_WORKSPACE/source"
 
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
+      - name: Set up Go
+        uses: actions/setup-go@v6
         with:
-          components: rustfmt, clippy
-
-      - name: Cache Cargo dependencies
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: source -> target
+          go-version-file: source/go.mod
+          cache: false
 
       - name: Check formatting
-        run: cargo fmt --all -- --check
+        run: test -z "$(gofmt -l .)"
         working-directory: source
 
       - name: Run unit tests
-        run: cargo test --locked
+        run: go test ./...
         working-directory: source
 
-      - name: Run Clippy
-        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Run Go vet
+        run: go vet ./...
         working-directory: source
