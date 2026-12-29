@@ -10,14 +10,15 @@ This repository is a Go CLI that displays Japanese Xbox Store sales for original
 
 ## Build, run, test, and lint
 
-Run from the repository root:
+Use mise to install the pinned Go toolchain, then run from the repository root:
 
 ```bash
-go run .
-go run . --html-output site/index.html
-test -z "$(gofmt -l .)"
-go test ./...
-go vet ./...
+mise install
+mise exec -- go run .
+mise exec -- go run . --html-output site/index.html
+mise exec -- gofmt -w .
+mise exec -- go test ./...
+mise exec -- go vet ./...
 ```
 
 ## Architecture and behavior

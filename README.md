@@ -6,16 +6,18 @@
 
 ## 実行方法
 
-Go 1.27 以上を使用します。依存ライブラリはなく、Go 標準ライブラリだけで動作します。
+ローカルの Go ツールチェーンは mise で管理します。先に [mise](https://mise.jdx.dev/getting-started.html) をインストールし、リポジトリのルートで次を実行してください。.mise.toml で Go 1.27.5 を指定しています。アプリケーションに外部 Go ライブラリはなく、標準ライブラリだけで動作します。
 
 ```bash
-go run .
+mise trust
+mise install
+mise exec -- go run .
 ```
 
 コンソールにはセール中のタイトルだけを表示し、割引率、価格、終了日時、Store の商品ページを掲載します。GitHub Pages 用の HTML をローカルで生成する場合は、出力先を指定します。
 
 ```bash
-go run . --html-output site/index.html
+mise exec -- go run . --html-output site/index.html
 ```
 
 ## データの取得
@@ -55,9 +57,9 @@ sequenceDiagram
 ## テストと静的チェック
 
 ```bash
-gofmt -w .
-go test ./...
-go vet ./...
+mise exec -- gofmt -w .
+mise exec -- go test ./...
+mise exec -- go vet ./...
 ```
 
 ## GitHub Pages の更新
