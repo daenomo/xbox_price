@@ -1,21 +1,21 @@
 # Xbox Price
 
-日本の Xbox Store から、オリジナル Xbox と Xbox 360 の互換タイトルおよびセール情報を取得して表示する Rust 製ツールです。
+日本の Xbox Store から、オリジナル Xbox と Xbox 360 の互換タイトルおよびセール情報を取得して表示する Go 製ツールです。
 
 **公開ページ:** https://daenomo.github.io/xbox_price/
 
 ## 実行方法
 
-Rust stable と Cargo を使用します。
+Go 1.27 以上を使用します。依存ライブラリはなく、Go 標準ライブラリだけで動作します。
 
 ```bash
-cargo run --locked
+go run .
 ```
 
 コンソールにはセール中のタイトルだけを表示し、割引率、価格、終了日時、Store の商品ページを掲載します。GitHub Pages 用の HTML をローカルで生成する場合は、出力先を指定します。
 
 ```bash
-cargo run --locked -- --html-output site/index.html
+go run . --html-output site/index.html
 ```
 
 ## データの取得
@@ -27,7 +27,7 @@ cargo run --locked -- --html-output site/index.html
 ```mermaid
 sequenceDiagram
     actor User as 実行元
-    participant Script as xbox-price
+    participant Script as xbox-price (Go)
     participant BC as Xbox後方互換リスト
     participant SIGL as SIGL API
     participant Catalog as Display Catalog API
@@ -55,9 +55,9 @@ sequenceDiagram
 ## テストと静的チェック
 
 ```bash
-cargo fmt --all -- --check
-cargo test --locked
-cargo clippy --locked --all-targets -- -D warnings
+gofmt -w .
+go test ./...
+go vet ./...
 ```
 
 ## GitHub Pages の更新
@@ -70,4 +70,4 @@ cargo clippy --locked --all-targets -- -D warnings
 
 ## 依存関係の更新
 
-Dependabot が Cargo のクレートと GitHub Actions を毎日午前9時（日本時間）に確認し、更新 PR を作成します。パッチ・マイナー更新は PR のテスト成功後に squash で自動マージし、メジャー更新は手動確認にします。
+Dependabot が Go モジュールと GitHub Actions を毎日午前9時（日本時間）に確認し、更新 PR を作成します。パッチ・マイナー更新は PR のテスト成功後に squash で自動マージし、メジャー更新は手動確認にします。
